@@ -1,0 +1,191 @@
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>UCM Virtual Lab - Circular Motion Simulation</title>
+    <style>
+        /* Modern sans-serif font, left-aligned layout for English */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: left; background-color: #f4f7f6; padding: 30px; margin: 0; direction: ltr; }
+        
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+        
+        /* Main container to center the simulation elements */
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Styling for the Simulation Canvas (White background with shadow) */
+        canvas {
+            border: 1px solid #dcdcdc;
+            background-color: #ffffff;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+            border-radius: 4px;
+        }
+
+        /* Styling for the Control/Results Panel (White box with shadow) */
+        .panel {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Two columns: Inputs and Results */
+            gap: 25px;
+        }
+
+        /* Standard styling for sections within the panel */
+        .inputs-section, .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Vertical line between inputs and results */
+        .inputs-section {
+            border-right: 1px solid #e1e1e1;
+            padding-right: 25px;
+        }
+
+        h3 { color: #34495e; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-top: 0; }
+        
+        label { font-weight: 600; color: #555; margin-bottom: 5px; }
+        input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 120px;
+            font-size: 1em;
+        }
+
+        .result-item {
+            font-size: 1.15em;
+            color: #333;
+            background-color: #f9f9f9;
+            padding: 10px 15px;
+            border-radius: 5px;
+            border-left: 4px solid #3498db; /* Side accent */
+        }
+        
+        .result-label { font-weight: bold; margin-right: 5px; }
+        .result-value {
+            font-weight: bold;
+            color: #3498db; /* Distinct blue color for calculated values */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <h1>Uniform Circular Motion Virtual Lab (UCM-LAB)</h1>
+        
+        <canvas id="simulationCanvas" width="600" height="600"></canvas>
+
+        <div class="panel">
+            
+            <div class="inputs-section">
+                <h3>Experiment Settings (Inputs)</h3>
+                
+                <label>Radius ($r$) [meters]:</label>
+                <input type="number" id="radiusInput" value="200" step="10" min="50" max="280" oninput="updateValues()">
+
+                <label>Angular Velocity ($\omega$) [rad/s]:</label>
+                <input type="number" id="speedInput" value="0.01" step="0.005" min="0.001" max="0.1" oninput="updateValues()">
+            </div>
+
+            <div class="results-section">
+                <h3>Calculated Data (Outputs)</h3>
+                
+                <div class="result-item"><span class="result-label">Frequency ($f$):</span> <span id="fResult" class="result-value">0</span> [Hz]</div>
+                <div class="result-item"><span class="result-label">Linear Velocity ($v$):</span> <span id="vResult" class="result-value">0</span> [m/s]</div>
+                <div class="result-item"><span class="result-label">Centripetal Acceleration ($a_c$):</span> <span id="acResult" class="result-value">0</span> [m/s²]</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("simulationCanvas");
+        const ctx = canvas.getContext("2d");
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        let radius = 200; // Initial value from input
+        let omega = 0.01; // Initial value from input
+        let angle = 0;
+
+        function draw() {
+            // 1. Clear the canvas for the new frame
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Draw the main circular path (Subtle gray line)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = "#e1e1e1"; 
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 3. Calculate position of the moving object based on current angle
+            const x = centerX + radius * Math.cos(angle);
+            const y = centerY + radius * Math.sin(angle);
+
+            // 4. Draw the Moving Object (Blue dot)
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);
+            ctx.fillStyle = "#3498db"; 
+            ctx.fill();
+            ctx.strokeStyle = "#2980b9"; // Darker blue border
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 5. Draw a reference line from the center to the object (Optional)
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = "#b0bec5";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 6. Update the angle for the next frame to create motion
+            angle += omega;
+
+            // Continue the animation loop
+            requestAnimationFrame(draw);
+        }
+
+        // Function to update values whenever inputs change
+        function updateValues() {
+            // Read new values from the input fields
+            radius = parseFloat(document.getElementById("radiusInput").value);
+            omega = parseFloat(document.getElementById("speedInput").value);
+
+            // --- Physical Calculations ---
+
+            // 1. Calculate Frequency (f = ω / 2π)
+            const frequency = omega / (2 * Math.PI);
+            
+            // 2. Calculate Linear Velocity (v = rω)
+            const linearVelocity = radius * omega;
+            
+            // 3. Calculate Centripetal Acceleration (ac = rω²)
+            const centripetalAcceleration = radius * Math.pow(omega, 2);
+
+            // --- Display Results ---
+
+            // Format to reasonable decimal places for readability
+            document.getElementById("fResult").innerText = frequency.toFixed(4); // Freq needs more precision
+            document.getElementById("vResult").innerText = linearVelocity.toFixed(2);
+            document.getElementById("acResult").innerText = centripetalAcceleration.toFixed(3);
+        }
+
+        // Initial setup and animation start
+        updateValues(); // Calculate values once before starting animation
+        draw(); // Start the animation loop
+
+    </script>
+</body>
+</html>  
